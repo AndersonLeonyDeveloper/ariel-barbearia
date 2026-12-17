@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/* Tokens da barbearia. O modo escuro segue o sistema do usuário. */
+:root {
+  --navy: #17223b;
+  --navy-deep: #0f1729;
+  --pole: #c2362f;
+  --pole-hover: #a32b25;
+  --chalk: #f7f7f2;
+  --tile: #d8e3ea;
+  --graphite: #4a5263;
+
+  --background: #fbfbf9;
+  --foreground: var(--navy);
+  --surface: #ffffff;
+  --muted: #eef2f5;
+  --muted-foreground: var(--graphite);
+  --border: #d5dce3;
+  --input: #c3ccd6;
+  --primary: var(--pole);
+  --primary-hover: var(--pole-hover);
+  --primary-foreground: #ffffff;
+  --secondary: var(--navy);
+  --secondary-foreground: var(--chalk);
+  --accent: var(--tile);
+  --success: #1f7a4d;
+  --success-soft: #e3f3ea;
+  --warning: #8a5a00;
+  --warning-soft: #fbf0d9;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --ring: #2d6cdf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1729;
+    --foreground: #eef1f6;
+    --surface: #17223b;
+    --muted: #1d2a46;
+    --muted-foreground: #a9b3c4;
+    --border: #2c3a5a;
+    --input: #3a4a6d;
+    --primary: #d9463e;
+    --primary-hover: #e65a52;
+    --secondary: #eef1f6;
+    --secondary-foreground: #17223b;
+    --accent: #22304f;
+    --success: #4cc38a;
+    --success-soft: #133326;
+    --warning: #f0b44c;
+    --warning-soft: #3a2c10;
+    --danger: #ff8a80;
+    --danger-soft: #3d1b1b;
+    --ring: #7aa7ff;
+  }
+}
+
+@theme inline {
+  --font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-pole: var(--pole);
+  --color-chalk: var(--chalk);
+  --color-tile: var(--tile);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.02;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* O quadro de preços: fundo de feltro com ranhuras horizontais, como os
+   letreiros de letras encaixáveis das barbearias. */
+@utility letterboard {
+  background-color: var(--navy);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.045) 0 1px,
+    transparent 1px 14px
+  );
+  color: var(--chalk);
+}
+
+/* Pontilhado entre o nome do serviço e o preço. */
+@utility leader {
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  border-bottom: 2px dotted rgb(247 247 242 / 0.35);
+  transform: translateY(-0.3em);
+}
+
+/* Faixa do poste de barbeiro, usada só na marca. */
+@utility pole-stripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--pole) 0 6px,
+    var(--chalk) 6px 12px,
+    #2f4f8f 12px 18px,
+    var(--chalk) 18px 24px
+  );
+}
+
+@keyframes board-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* O único movimento automático do site: as linhas do quadro entram em sequência. */
+@utility board-line {
+  animation: board-in 0.45s ease-out both;
+}

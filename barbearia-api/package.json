@@ -1,0 +1,20 @@
+{
+  "name": "barbearia-ariel-api",
+  "version": "1.0.0",
+  "description": "API REST da barbearia Ariel Barbeiro: serviços e valores, galeria de fotos, identificação de clientes e pedidos de agendamento enviados pelo WhatsApp.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=18.11"
+  },
+  "keywords": ["api", "rest", "express", "jwt", "barbearia", "swagger"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

@@ -1,0 +1,1664 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API Barbearia Ariel Barbeiro",
+    "version": "1.0.0",
+    "description": "API REST da barbearia Ariel Barbeiro. Mostra serviços e valores, galerias de fotos, identifica clientes só com nome e telefone e registra pedidos de agendamento que são enviados ao WhatsApp da barbearia com uma mensagem pronta.\n\n**O site não controla a agenda:** o dia e o horário são uma preferência do cliente, e o Ariel confirma pelo WhatsApp.\n\n**Autenticação:** rotas do administrador exigem `Authorization: Bearer <token>`. Gere o token em `POST /auth/login` (usuário `ariel`, senha `ariel123`).\n\n**Erros:** todas as respostas de erro seguem o schema `Erro`. Toda resposta traz o header `X-Request-Id`, que também aparece nos logs."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Saúde da API"
+    },
+    {
+      "name": "Auth",
+      "description": "Login do administrador (JWT)"
+    },
+    {
+      "name": "Serviços",
+      "description": "Serviços e valores (regras 1 a 4)"
+    },
+    {
+      "name": "Fotos",
+      "description": "Galerias do espaço e dos cortes (regras 20 a 22)"
+    },
+    {
+      "name": "Clientes",
+      "description": "Identificação por nome e telefone (regras 5 a 9)"
+    },
+    {
+      "name": "Agendamentos",
+      "description": "Pedidos de agendamento via WhatsApp (regras 10 a 19)"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Verifica se a API está de pé e saudável",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "API saudável",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "API com problema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login do administrador",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "usuario": "ariel",
+                "senha": "ariel123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "Usuário ou senha inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Usuário ou senha inválidos.",
+                  "requestId": "b6f1c2d0-1a2b-4c3d-9e8f-123456789abc"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Dados do usuário dono do token",
+        "operationId": "me",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usuario"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/servicos": {
+      "get": {
+        "tags": [
+          "Serviços"
+        ],
+        "summary": "Lista serviços e valores (público)",
+        "operationId": "listarServicos",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "corte",
+                "barba",
+                "extra"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de serviços",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "itens": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Servico"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Serviços"
+        ],
+        "summary": "Cria um serviço (admin)",
+        "operationId": "criarServico",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicoRequest"
+              },
+              "example": {
+                "nome": "Luzes",
+                "categoria": "extra",
+                "valor": 60,
+                "descricao": "Luzes com touca"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Serviço criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Servico"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/servicos/categorias": {
+      "get": {
+        "tags": [
+          "Serviços"
+        ],
+        "summary": "Serviços agrupados nas 3 categorias (público)",
+        "operationId": "listarServicosPorCategoria",
+        "responses": {
+          "200": {
+            "description": "Categorias com seus serviços",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoriaComServicos"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/servicos/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID do(a) serviço",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Serviços"
+        ],
+        "summary": "Busca um serviço (público)",
+        "operationId": "buscarServico",
+        "responses": {
+          "200": {
+            "description": "Serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Servico"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Serviços"
+        ],
+        "summary": "Atualiza um serviço (admin)",
+        "operationId": "atualizarServico",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicoRequest"
+              },
+              "example": {
+                "nome": "Corte social",
+                "categoria": "corte",
+                "valor": 38,
+                "descricao": "Novo valor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Serviço atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Servico"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Serviços"
+        ],
+        "summary": "Remove um serviço (admin)",
+        "operationId": "removerServico",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Serviço removido"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/fotos": {
+      "get": {
+        "tags": [
+          "Fotos"
+        ],
+        "summary": "Lista fotos (público)",
+        "operationId": "listarFotos",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "espaco",
+                "cortes"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de fotos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "itens": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Foto"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Fotos"
+        ],
+        "summary": "Adiciona uma foto (admin)",
+        "operationId": "criarFoto",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FotoRequest"
+              },
+              "example": {
+                "categoria": "cortes",
+                "url": "https://example.com/fotos/novo-corte.jpg",
+                "descricao": "Corte americano"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Foto adicionada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Foto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/fotos/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID do(a) foto",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Fotos"
+        ],
+        "summary": "Busca uma foto (público)",
+        "operationId": "buscarFoto",
+        "responses": {
+          "200": {
+            "description": "Foto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Foto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Fotos"
+        ],
+        "summary": "Remove uma foto (admin)",
+        "operationId": "removerFoto",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Foto removida"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/clientes": {
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Identifica o cliente por nome e telefone (público)",
+        "operationId": "identificarCliente",
+        "description": "Sem e-mail, senha ou login. Se o telefone já existir, o cliente é reaproveitado (200) e o nome é atualizado; se não, é criado (201).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteRequest"
+              },
+              "example": {
+                "nome": "Carlos Lima",
+                "telefone": "(85) 96666-5555"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cliente já existia (reaproveitado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Cliente novo criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Lista clientes (admin)",
+        "operationId": "listarClientes",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de clientes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "itens": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Cliente"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/clientes/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID do(a) cliente",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Busca um cliente (admin)",
+        "operationId": "buscarCliente",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cliente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/agendamentos": {
+      "post": {
+        "tags": [
+          "Agendamentos"
+        ],
+        "summary": "Cria um pedido de agendamento (público)",
+        "operationId": "criarAgendamento",
+        "description": "Valida os dados, reaproveita ou cria o cliente pelo telefone, soma o valor total, registra o pedido como `pendente` e devolve a mensagem e o link do WhatsApp. Não bloqueia horários: vários clientes podem pedir o mesmo dia e horário.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgendamentoRequest"
+              },
+              "example": {
+                "nome": "João Silva",
+                "telefone": "(85) 98888-7777",
+                "servicoIds": [
+                  1,
+                  4
+                ],
+                "data": "2027-01-15",
+                "horario": "10:00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pedido criado",
+            "headers": {
+              "Location": {
+                "description": "URL do pedido criado",
+                "schema": {
+                  "type": "string",
+                  "example": "/agendamentos/4"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agendamento"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Agendamentos"
+        ],
+        "summary": "Lista pedidos de agendamento (admin)",
+        "operationId": "listarAgendamentos",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pendente",
+                "confirmado",
+                "cancelado"
+              ]
+            }
+          },
+          {
+            "name": "data",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2027-01-15"
+            }
+          },
+          {
+            "name": "clienteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de agendamentos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "itens": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Agendamento"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/agendamentos/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID do(a) agendamento",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Agendamentos"
+        ],
+        "summary": "Busca um pedido de agendamento (admin)",
+        "operationId": "buscarAgendamento",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agendamento",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agendamento"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/agendamentos/{id}/status": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "ID do(a) agendamento",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Agendamentos"
+        ],
+        "summary": "Atualiza o status do pedido (admin)",
+        "operationId": "atualizarStatusAgendamento",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Transições permitidas: `pendente → confirmado`, `pendente → cancelado`, `confirmado → cancelado`. `cancelado` é final. Qualquer outra transição retorna 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusRequest"
+              },
+              "example": {
+                "status": "confirmado"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agendamento"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Dados inválidos",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Dados do agendamento inválidos.",
+              "detalhes": [
+                {
+                  "campo": "telefone",
+                  "mensagem": "Telefone inválido. Informe um celular com DDD, ex.: (85) 98888-7777."
+                }
+              ],
+              "requestId": "b6f1c2d0-1a2b-4c3d-9e8f-123456789abc"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Token ausente, inválido ou expirado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Token de autenticação não informado.",
+              "requestId": "b6f1c2d0-1a2b-4c3d-9e8f-123456789abc"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Recurso não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Serviço 99 não encontrado.",
+              "requestId": "b6f1c2d0-1a2b-4c3d-9e8f-123456789abc"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Conflito com o estado atual",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Não é possível mudar o status de \"cancelado\" para \"confirmado\".",
+              "requestId": "b6f1c2d0-1a2b-4c3d-9e8f-123456789abc"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "required": [
+          "erro",
+          "requestId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "erro": {
+            "type": "string"
+          },
+          "detalhes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "campo",
+                "mensagem"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "campo": {
+                  "type": "string"
+                },
+                "mensagem": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "timestamp",
+          "uptimeSegundos",
+          "versao",
+          "ambiente",
+          "verificacoes"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "UP",
+              "DOWN"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uptimeSegundos": {
+            "type": "integer"
+          },
+          "versao": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "ambiente": {
+            "type": "string",
+            "example": "development"
+          },
+          "verificacoes": {
+            "type": "object",
+            "required": [
+              "bancoDeDados",
+              "memoria"
+            ],
+            "properties": {
+              "bancoDeDados": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "UP",
+                      "DOWN"
+                    ]
+                  },
+                  "registros": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "example": {
+                      "usuarios": 1,
+                      "servicos": 8,
+                      "fotos": 6,
+                      "clientes": 2,
+                      "agendamentos": 3
+                    }
+                  },
+                  "erro": {
+                    "type": "string"
+                  }
+                }
+              },
+              "memoria": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "heapUsadoMB",
+                  "rssMB"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "UP",
+                      "DOWN"
+                    ]
+                  },
+                  "heapUsadoMB": {
+                    "type": "number"
+                  },
+                  "rssMB": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "usuario",
+          "senha"
+        ],
+        "properties": {
+          "usuario": {
+            "type": "string",
+            "example": "ariel"
+          },
+          "senha": {
+            "type": "string",
+            "example": "ariel123"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "tipo",
+          "expiraEm",
+          "usuario"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expiraEm": {
+            "type": "string",
+            "example": "1h"
+          },
+          "usuario": {
+            "$ref": "#/components/schemas/Usuario"
+          }
+        }
+      },
+      "Usuario": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "usuario",
+          "perfil"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nome": {
+            "type": "string",
+            "example": "Ariel Barbeiro"
+          },
+          "usuario": {
+            "type": "string",
+            "example": "ariel"
+          },
+          "perfil": {
+            "type": "string",
+            "enum": [
+              "admin"
+            ]
+          }
+        }
+      },
+      "ServicoRequest": {
+        "type": "object",
+        "required": [
+          "nome",
+          "categoria",
+          "valor"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "corte",
+              "barba",
+              "extra"
+            ]
+          },
+          "valor": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "description": "Valor em reais, maior que zero, até 2 casas decimais"
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      },
+      "Servico": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "descricao",
+          "categoria",
+          "categoriaDescricao",
+          "valor",
+          "valorFormatado",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nome": {
+            "type": "string",
+            "example": "Corte social"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Corte clássico na tesoura e máquina."
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "corte",
+              "barba",
+              "extra"
+            ]
+          },
+          "categoriaDescricao": {
+            "type": "string",
+            "enum": [
+              "Corte de cabelo",
+              "Barba",
+              "Serviços extras"
+            ]
+          },
+          "valor": {
+            "type": "number",
+            "example": 35
+          },
+          "valorFormatado": {
+            "type": "string",
+            "pattern": "^R\\$ \\d{1,3}(\\.\\d{3})*,\\d{2}$",
+            "example": "R$ 35,00"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CategoriaComServicos": {
+        "type": "object",
+        "required": [
+          "categoria",
+          "descricao",
+          "servicos"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "corte",
+              "barba",
+              "extra"
+            ]
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Corte de cabelo"
+          },
+          "servicos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Servico"
+            }
+          }
+        }
+      },
+      "FotoRequest": {
+        "type": "object",
+        "required": [
+          "categoria",
+          "url"
+        ],
+        "properties": {
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "espaco",
+              "cortes"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 500
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      },
+      "Foto": {
+        "type": "object",
+        "required": [
+          "id",
+          "categoria",
+          "categoriaDescricao",
+          "url",
+          "descricao",
+          "criadoEm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "espaco",
+              "cortes"
+            ]
+          },
+          "categoriaDescricao": {
+            "type": "string",
+            "enum": [
+              "Fotos do espaço",
+              "Fotos dos cortes"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://example.com/fotos/espaco-recepcao.jpg"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "Recepção da barbearia"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClienteRequest": {
+        "type": "object",
+        "required": [
+          "nome",
+          "telefone"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Carlos Lima"
+          },
+          "telefone": {
+            "type": "string",
+            "description": "Celular com DDD. Aceita máscara: \"(85) 98888-7777\", \"85988887777\" ou \"+55 85 98888-7777\".",
+            "example": "(85) 96666-5555"
+          }
+        }
+      },
+      "Cliente": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "telefone",
+          "telefoneFormatado",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "nome": {
+            "type": "string",
+            "example": "João Silva"
+          },
+          "telefone": {
+            "type": "string",
+            "pattern": "^\\d{2}9\\d{8}$",
+            "example": "85988887777"
+          },
+          "telefoneFormatado": {
+            "type": "string",
+            "pattern": "^\\(\\d{2}\\) 9\\d{4}-\\d{4}$",
+            "example": "(85) 98888-7777"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AgendamentoRequest": {
+        "type": "object",
+        "required": [
+          "nome",
+          "telefone",
+          "servicoIds",
+          "data",
+          "horario"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "telefone": {
+            "type": "string",
+            "example": "(85) 98888-7777"
+          },
+          "servicoIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": [
+              1,
+              4
+            ]
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "description": "AAAA-MM-DD. Não pode estar no passado.",
+            "example": "2027-01-15"
+          },
+          "horario": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "HH:mm (horário de preferência, fuso America/Fortaleza)",
+            "example": "10:00"
+          }
+        }
+      },
+      "ServicoDoAgendamento": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "categoria",
+          "valor",
+          "valorFormatado"
+        ],
+        "additionalProperties": false,
+        "description": "Cópia do serviço no momento do pedido (o preço não muda se o serviço for alterado depois).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "corte",
+              "barba",
+              "extra"
+            ]
+          },
+          "valor": {
+            "type": "number"
+          },
+          "valorFormatado": {
+            "type": "string"
+          }
+        }
+      },
+      "WhatsApp": {
+        "type": "object",
+        "required": [
+          "numero",
+          "mensagem",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "numero": {
+            "type": "string",
+            "example": "5585999999999"
+          },
+          "mensagem": {
+            "type": "string",
+            "example": "Olá, Ariel! Quero agendar um horário pelo site.\nNome: João Silva\nServiços: Corte social + Barba tradicional\nTotal: R$ 60,00\nDia: 15/01/2027 (sexta-feira)\nHorário de preferência: 10:00"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://wa\\.me/\\d+\\?text=",
+            "example": "https://wa.me/5585999999999?text=Ol%C3%A1%2C%20Ariel!..."
+          }
+        }
+      },
+      "Agendamento": {
+        "type": "object",
+        "required": [
+          "id",
+          "cliente",
+          "servicos",
+          "valorTotal",
+          "valorTotalFormatado",
+          "data",
+          "horario",
+          "status",
+          "whatsapp",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 4
+          },
+          "cliente": {
+            "$ref": "#/components/schemas/Cliente"
+          },
+          "servicos": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ServicoDoAgendamento"
+            }
+          },
+          "valorTotal": {
+            "type": "number",
+            "example": 60
+          },
+          "valorTotalFormatado": {
+            "type": "string",
+            "example": "R$ 60,00"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-15"
+          },
+          "horario": {
+            "type": "string",
+            "example": "10:00"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "confirmado",
+              "cancelado"
+            ]
+          },
+          "whatsapp": {
+            "$ref": "#/components/schemas/WhatsApp"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "confirmado",
+              "cancelado"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
