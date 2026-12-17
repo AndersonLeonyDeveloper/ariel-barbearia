@@ -39,7 +39,7 @@ Pré-requisito: **Node.js 18.11 ou mais novo** (recomendado: 20 ou 22). Não pre
 
 ```bash
 # 1. Entre na pasta do projeto
-cd barbearia-api
+cd backend
 
 # 2. Instale as dependências (local, sem -g)
 npm install

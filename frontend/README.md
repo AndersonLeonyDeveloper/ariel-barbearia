@@ -2,7 +2,7 @@
 
 ## Descrição
 
-Front-end da barbearia **Ariel Barbeiro**. Ele consome a API Express do projeto `barbearia-api` e tem duas partes:
+Front-end da barbearia **Ariel Barbeiro**. Ele consome a API Express da pasta `backend/` e tem duas partes:
 
 - **Site** (para os clientes): tabela de preços, galeria de fotos (cortes e espaço) e o pedido de horário em 4 etapas. O pedido termina com o botão que abre o WhatsApp da barbearia com a mensagem pronta.
 - **Painel** (para o Ariel, em `/admin`): login, pedidos de horário (confirmar ou cancelar), serviços e valores (criar, editar, remover), fotos (adicionar, remover) e clientes.
@@ -49,10 +49,10 @@ src/
 
 Pré-requisitos:
 - **Node.js 20.19 ou mais novo** (exigência do Vite 7). Se não tiver permissão de administrador, use a versão zip/binário do Node.
-- A **API rodando** (projeto `barbearia-api`, em `http://localhost:3000`).
+- A **API rodando** (pasta `backend/`, em `http://localhost:3000`).
 
 ```bash
-cd barbearia-web
+cd frontend
 npm install        # instala tudo dentro da pasta, sem -g
 npm run dev        # abre em http://localhost:5173
 ```

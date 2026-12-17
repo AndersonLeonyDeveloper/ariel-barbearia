@@ -8,8 +8,8 @@ Projeto feito para praticar **testes de API** e rodar esses testes em uma **pipe
 
 | Pasta | O que é | Tecnologias | Porta |
 |---|---|---|---|
-| [`barbearia-api/`](barbearia-api/) | API REST | Node.js, Express, JWT, banco em memória, Swagger | 3000 |
-| [`barbearia-web/`](barbearia-web/) | Site e painel do barbeiro | React, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form + Zod | 5173 |
+| [`backend/`](backend/) | API REST | Node.js, Express, JWT, banco em memória, Swagger | 3000 |
+| [`frontend/`](frontend/) | Site e painel do barbeiro | React, TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Hook Form + Zod | 5173 |
 
 Cada pasta tem o próprio README com instalação, endpoints/páginas, dados de teste e notas.
 
@@ -19,12 +19,12 @@ Pré-requisito: Node.js 20.19 ou mais novo. Nada precisa ser instalado como admi
 
 ```bash
 # Terminal 1: API
-cd barbearia-api
+cd backend
 npm install
 npm start            # http://localhost:3000  (Swagger em /api-docs)
 
 # Terminal 2: front-end
-cd barbearia-web
+cd frontend
 npm install
 npm run dev          # http://localhost:5173
 ```
